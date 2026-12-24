@@ -1,16 +1,8 @@
-// A working best-game-01 entry (Node 22, standard library only): the game is this directory's
-// game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
-// modules, no library and no network request), and the program hands it in. It copies game/ and
-// screenshots/ from beside this file to /output and writes /output/dossier.json, the summary the
-// judge reads, with the vendored make.fun library. A starting point, not a winner: Block Dodger, a
-// plain 2D canvas game where a paddle dodges falling blocks and catches coins, with a title screen,
-// score, lives and levels, game over and restart, flat colours and no sound. Build your own game
-// (any genre, any library you vendor under game/, or none), put your 3 or 4 PNG or JPEG screenshots
-// in screenshots/ (the first by name is the cover) and run it.
-//
-// Serve it locally with `node serve.ts`, then open http://localhost:8080.
-// Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
-//   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
+// Sunspire Isles 参赛打包入口（Node 22 标准库实现）：
+// 将离线静态游戏目录 game/ 与实机截图 screenshots/ 复制至输出目录（默认为 /output，本地可用 MAKEFUN_OUTPUT_DIR 指定），
+// 校验入口文件、离线引擎与截图数量，并通过未改动的 vendor/makefun-game.ts 生成 dossier.json。
+// 本地试玩：node serve.ts，然后打开 http://localhost:8080
+// 本地生成 dossier：mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { closeSync, lstatSync, openSync, readdirSync, readSync } from 'node:fs';
@@ -19,18 +11,42 @@ import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-game.ts';
 import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTES, INDEX_HTML_MAX_BYTES, type DossierCaps } from './vendor/makefun-game.ts';
 
+const GAME_TITLE = 'Sunspire Isles';
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+const gameDir = join(here, 'game');
+const shotDir = join(here, 'screenshots');
+
+function verifyDeliverables(): { sourceCount: number; shotNames: string[] } {
+  const indexPath = join(gameDir, 'index.html');
+  if (!existsSync(indexPath)) {
+    throw new Error(`Missing required game entry: ${indexPath}`);
+  }
+  const vendorEngine = join(gameDir, 'vendor', 'three.min.js');
+  if (!existsSync(vendorEngine)) {
+    throw new Error(`Missing offline Three.js bundle: ${vendorEngine}`);
+  }
+  const srcDir = join(gameDir, 'src');
+  const sourceCount = existsSync(srcDir)
+    ? readdirSync(srcDir).filter((name) => name.endsWith('.js')).length
+    : 0;
+  const shotNames = existsSync(shotDir)
+    ? readdirSync(shotDir).filter((name) => /\.(png|jpe?g)$/i.test(name)).sort()
+    : [];
+  if (shotNames.length < 3 || shotNames.length > 4) {
+    throw new Error(`Expected 3 or 4 screenshots in screenshots/, found ${shotNames.length}`);
+  }
+  return { sourceCount, shotNames };
+}
+
+const summary = verifyDeliverables();
 
 mkdirSync(out, { recursive: true });
-cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
+cpSync(gameDir, join(out, 'game'), { recursive: true });
 mkdirSync(join(out, 'screenshots'), { recursive: true });
-if (existsSync(join(here, 'screenshots'))) cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
+cpSync(shotDir, join(out, 'screenshots'), { recursive: true });
 
-// The scorer's own caps (reference/gate.json): only text_max_bytes shapes the bytes; the others refuse an entry the
-// scorer would refuse (more than 4 screenshots or one over 256 KiB; more than 993 files in game/ or 48 MiB of game
-// files, in all, or a path under game/ over 1000 bytes: game/ counts beside /output's own 1000-entry cap, its
-// screenshots/ and dossier.json).
+// 竞赛评分器上限（保持与官方 gate 一致）
 const caps: DossierCaps = {
   text_max_bytes: 163840,
   screenshots: { max: 4, max_bytes: 262144 },
@@ -39,14 +55,11 @@ const caps: DossierCaps = {
   game_path_max_bytes: 1000,
 };
 try {
-  writeFileSync(
-    join(out, 'dossier.json'),
-    buildDossier(out, caps),
-  );
+  const dossierBytes = buildDossier(out, caps);
+  writeFileSync(join(out, 'dossier.json'), dossierBytes);
+  console.log(`${GAME_TITLE}: packaged ${summary.sourceCount} ES modules, ${summary.shotNames.length} screenshots (${dossierBytes.length} dossier bytes)`);
 } catch (err) {
   if (!(err instanceof DossierError)) throw err;
-  // buildDossier stops at its first refusal; print every one, each path with the cap it is over, and exit 1. The
-  // grader keeps a run's output from you, so a local run (above) is where you read this before you submit.
   console.error(refusalReport(out, 'game', caps, err));
   process.exitCode = 1;
 }
