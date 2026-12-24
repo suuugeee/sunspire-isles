@@ -1,0 +1,6 @@
+[
+  { "name": "01-cover.jpg", "query": "?shot=cover" },
+  { "name": "02-vehicle-crossing.jpg", "query": "?shot=vehicle" },
+  { "name": "03-on-foot-beacon-village.jpg", "query": "?shot=village" },
+  { "name": "04-world-map.jpg", "query": "?shot=map" }
+]

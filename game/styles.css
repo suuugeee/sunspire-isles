@@ -1,0 +1,595 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background: #6fb7e6;
+  color: #f7f4ec;
+  user-select: none;
+}
+
+#game-canvas {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.glass-panel {
+  background: linear-gradient(155deg, rgba(16, 40, 56, 0.78), rgba(11, 28, 42, 0.84));
+  border: 1.5px solid rgba(242, 214, 150, 0.42);
+  box-shadow: 0 10px 28px rgba(7, 20, 30, 0.32);
+  backdrop-filter: blur(8px);
+  border-radius: 14px;
+}
+
+kbd {
+  display: inline-block;
+  padding: 2px 6px;
+  font-size: 11px;
+  font-weight: 800;
+  font-family: inherit;
+  color: #102a38;
+  background: #f6e7c4;
+  border-radius: 5px;
+  box-shadow: 0 2px 0 rgba(16, 42, 56, 0.4);
+}
+
+/* 顶部罗盘条 */
+#compass-bar {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 420px;
+  height: 46px;
+  background: linear-gradient(180deg, rgba(13, 34, 49, 0.78), rgba(11, 26, 38, 0.62));
+  border: 1.5px solid rgba(246, 219, 158, 0.42);
+  border-radius: 999px;
+  overflow: hidden;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 6px 20px rgba(8, 22, 34, 0.28);
+}
+
+#compass-track {
+  position: relative;
+  width: 100%;
+  height: 26px;
+}
+
+.compass-cardinal,
+.compass-sub,
+.compass-pin {
+  position: absolute;
+  transform: translateX(-50%);
+}
+
+.compass-cardinal {
+  top: 5px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #fff3cf;
+}
+
+.compass-sub {
+  top: 7px;
+  font-size: 10px;
+  font-weight: 700;
+  color: rgba(235, 240, 245, 0.68);
+}
+
+.compass-pin {
+  top: 18px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.5px solid #0e2432;
+}
+
+.compass-pin.lit {
+  background: #48f2e8;
+  box-shadow: 0 0 8px #48f2e8;
+}
+
+.compass-pin.unlit {
+  background: #ff9c42;
+  box-shadow: 0 0 8px #ff9c42;
+}
+
+#compass-needle {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 2px;
+  height: 10px;
+  transform: translateX(-50%);
+  background: #ffd76a;
+}
+
+#compass-target {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #ffe08a;
+  white-space: nowrap;
+}
+
+/* 左上任务卡 */
+#task-card {
+  position: fixed;
+  top: 16px;
+  left: 18px;
+  width: 256px;
+  padding: 12px 14px;
+}
+
+.task-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.beacon-icon {
+  width: 10px;
+  height: 10px;
+  background: #ffae42;
+  transform: rotate(45deg);
+  box-shadow: 0 0 8px #ffae42;
+  flex-shrink: 0;
+}
+
+.task-title {
+  flex: 1;
+  color: #fff3cf;
+}
+
+#task-progress {
+  font-size: 14px;
+  color: #5ef7ee;
+}
+
+.progress-bar {
+  margin-top: 8px;
+  height: 7px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+}
+
+#task-fill {
+  height: 100%;
+  width: 40%;
+  background: linear-gradient(90deg, #42efe6, #ffcf56);
+  border-radius: 99px;
+}
+
+.task-meta {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 7px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #eef5f8;
+}
+
+#task-distance {
+  color: #ffd970;
+}
+
+.shard-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 7px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 11.5px;
+  color: #d7e7ee;
+}
+
+.shard-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ffe059;
+  box-shadow: 0 0 6px #ffbe3b;
+}
+
+#shard-count {
+  margin-left: auto;
+  color: #ffe37a;
+}
+
+/* 左下小地图 */
+#minimap-panel {
+  position: fixed;
+  left: 18px;
+  bottom: 18px;
+  width: 196px;
+  height: 196px;
+  padding: 6px;
+  border-radius: 18px;
+  overflow: hidden;
+}
+
+#minimap-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  border-radius: 12px;
+}
+
+.minimap-north {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  background: rgba(12, 34, 48, 0.85);
+  color: #ffe08a;
+}
+
+.minimap-badge {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  padding: 2px 6px;
+  border-radius: 7px;
+  background: rgba(12, 34, 48, 0.86);
+  font-size: 10px;
+  font-weight: 800;
+  color: #f6eedb;
+}
+
+/* 右下速度与按键卡 */
+#travel-panel {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  width: 288px;
+  padding: 12px 14px;
+}
+
+.travel-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+#mode-label {
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #ffe08a;
+}
+
+#mode-label.boost {
+  color: #5ef7ee;
+}
+
+#speed-readout {
+  font-size: 18px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.energy-bar {
+  margin-top: 7px;
+  height: 7px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+}
+
+#energy-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #ff9f43, #ffdf6b);
+  border-radius: 99px;
+}
+
+#energy-fill.vehicle {
+  background: linear-gradient(90deg, #27d6e6, #6efce8);
+}
+
+.key-hints {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin-top: 9px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #e4eff4;
+}
+
+.key-hints em {
+  font-style: normal;
+}
+
+/* 区域发现横幅 */
+#region-banner {
+  position: fixed;
+  top: 76px;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  padding: 8px 24px;
+  border-radius: 999px;
+  background: rgba(14, 38, 52, 0.72);
+  border: 1px solid rgba(255, 224, 140, 0.45);
+  backdrop-filter: blur(6px);
+}
+
+#banner-title {
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #ffe49c;
+}
+
+#banner-sub {
+  font-size: 11px;
+  color: #dcebf2;
+}
+
+/* 交互提示与 NPC 对话 */
+#interact-prompt {
+  position: fixed;
+  bottom: 92px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(14, 38, 52, 0.88);
+  border: 1.5px solid #ffd870;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+#npc-dialog {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 460px;
+  max-width: calc(100vw - 560px);
+  min-width: 320px;
+  padding: 12px 18px;
+}
+
+#dialog-name {
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  color: #ffd870;
+  margin-bottom: 4px;
+}
+
+#dialog-text {
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: #f4f7fa;
+}
+
+/* 标题浮层 */
+#title-card {
+  position: fixed;
+  bottom: 42px;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  padding: 16px 28px;
+  border-radius: 18px;
+  background: linear-gradient(155deg, rgba(14, 36, 52, 0.72), rgba(10, 24, 36, 0.8));
+  border: 1.5px solid rgba(255, 224, 150, 0.55);
+  backdrop-filter: blur(8px);
+}
+
+#title-card h1 {
+  font-size: 28px;
+  letter-spacing: 0.14em;
+  color: #fff2cc;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
+#title-card p {
+  margin-top: 6px;
+  font-size: 13px;
+  color: #dfedf4;
+}
+
+#play-btn {
+  margin-top: 12px;
+  padding: 9px 32px;
+  border: none;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  color: #0e2a38;
+  background: linear-gradient(135deg, #ffe07d, #48f2e8);
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+}
+
+#play-btn:hover {
+  filter: brightness(1.06);
+}
+
+/* 全屏世界海图 */
+#world-map-overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(8, 24, 36, 0.44);
+  backdrop-filter: blur(4px);
+  z-index: 20;
+}
+
+.map-frame {
+  padding: 16px 18px;
+  border-radius: 20px;
+  max-width: 96vw;
+}
+
+.map-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+  gap: 24px;
+}
+
+.map-header h2 {
+  font-size: 18px;
+  letter-spacing: 0.1em;
+  color: #fff1c7;
+}
+
+#map-next {
+  font-size: 12.5px;
+  color: #ffd978;
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+.map-header-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+#map-summary {
+  font-size: 13px;
+  font-weight: 800;
+  color: #6df8f0;
+}
+
+#map-close-btn {
+  border: 1px solid rgba(255, 224, 150, 0.5);
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff3d1;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.map-body {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+#worldmap-canvas {
+  width: 590px;
+  height: 590px;
+  border-radius: 14px;
+  border: 2px solid rgba(245, 218, 154, 0.65);
+  display: block;
+}
+
+.map-legend {
+  width: 215px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(9, 25, 36, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.map-legend h3 {
+  font-size: 11.5px;
+  letter-spacing: 0.1em;
+  color: #ffe08a;
+  margin-bottom: 10px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: #edf4f7;
+  margin-bottom: 9px;
+}
+
+.lg-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.lg-dot.lit {
+  background: #48f2e8;
+  box-shadow: 0 0 8px #48f2e8;
+}
+
+.lg-dot.unlit {
+  background: #ff9842;
+  box-shadow: 0 0 8px #ff9842;
+}
+
+.lg-arrow {
+  width: 0;
+  height: 0;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-bottom: 12px solid #ff4b3b;
+}
+
+.lg-vehicle {
+  width: 11px;
+  height: 11px;
+  background: #25d8ce;
+  transform: rotate(45deg);
+}
+
+.lg-shard {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ffe052;
+}
+
+.lg-route {
+  width: 18px;
+  height: 0;
+  border-top: 3px dashed #ffe060;
+}
+
+.legend-divider {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.14);
+  margin: 12px 0;
+}
+
+.legend-note {
+  font-size: 12px;
+  color: #cfe0e8;
+  margin-bottom: 7px;
+}

@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sunspire Isles</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- 顶部罗盘与目标距离条 -->
+  <header id="compass-bar" aria-label="Compass">
+    <div id="compass-track"></div>
+    <div id="compass-needle"></div>
+    <div id="compass-target">SKYARCH BRIDGE · 138m</div>
+  </header>
+
+  <!-- 左上主线任务与碎片进度卡 -->
+  <section id="task-card" class="glass-panel">
+    <div class="task-header">
+      <span class="beacon-icon"></span>
+      <span class="task-title">RELIGHT SKY BEACONS</span>
+      <strong id="task-progress">2 / 5</strong>
+    </div>
+    <div class="progress-bar"><div id="task-fill"></div></div>
+    <div class="task-meta">
+      <span id="task-objective">Skyarch Bridge</span>
+      <span id="task-distance">138 m</span>
+    </div>
+    <div class="shard-row">
+      <span class="shard-dot"></span>
+      <span>Sunshards</span>
+      <strong id="shard-count">0 / 12</strong>
+    </div>
+  </section>
+
+  <!-- 左下真实地形匹配小地图 -->
+  <section id="minimap-panel" class="glass-panel">
+    <canvas id="minimap-canvas" width="240" height="240"></canvas>
+    <div class="minimap-north">N</div>
+    <div class="minimap-badge"><kbd>M</kbd> MAP</div>
+  </section>
+
+  <!-- 右下移动模式、速度与按键指引 -->
+  <section id="travel-panel" class="glass-panel">
+    <div class="travel-top">
+      <span id="mode-label">ON FOOT</span>
+      <strong id="speed-readout">0 km/h</strong>
+    </div>
+    <div class="energy-bar"><div id="energy-fill"></div></div>
+    <div class="key-hints">
+      <span><kbd>WASD</kbd> MOVE</span>
+      <span><kbd>E</kbd> <em id="key-mount-label">RIDE</em></span>
+      <span><kbd>SHIFT</kbd> BOOST</span>
+      <span><kbd>F</kbd> IGNITE</span>
+    </div>
+  </section>
+
+  <!-- 区域发现与任务横幅 -->
+  <div id="region-banner" class="hidden">
+    <div id="banner-title">Sunspire Isles</div>
+    <div id="banner-sub">Relight the Five Sky Beacons</div>
+  </div>
+
+  <!-- 交互提示与 NPC 对话 -->
+  <div id="interact-prompt" class="hidden">
+    <kbd id="prompt-key">F</kbd>
+    <span id="prompt-text">Relight Beacon</span>
+  </div>
+
+  <div id="npc-dialog" class="glass-panel hidden">
+    <div id="dialog-name">Elder Corin</div>
+    <div id="dialog-text"></div>
+  </div>
+
+  <!-- 开始浮层：保留晴朗全视野，不遮暗风景 -->
+  <div id="title-card">
+    <h1>SUNSPIRE ISLES</h1>
+    <p>Explore the archipelago on foot or by Sunskiff · Relight all 5 Sky Beacons</p>
+    <button id="play-btn" type="button">PLAY</button>
+  </div>
+
+  <!-- 全屏世界海图 -->
+  <div id="world-map-overlay" class="hidden" role="dialog" aria-label="World Map">
+    <div class="map-frame glass-panel">
+      <div class="map-header">
+        <div>
+          <h2>SUNSPIRE ISLES · WORLD MAP</h2>
+          <div id="map-next">Next: Skyarch Bridge</div>
+        </div>
+        <div class="map-header-right">
+          <span id="map-summary">2/5 Beacons · 0/12 Shards</span>
+          <button id="map-close-btn" type="button"><kbd>M</kbd> CLOSE</button>
+        </div>
+      </div>
+      <div class="map-body">
+        <canvas id="worldmap-canvas" width="640" height="640"></canvas>
+        <aside class="map-legend">
+          <h3>LEGEND</h3>
+          <div class="legend-item"><span class="lg-dot lit"></span> Lit Sky Beacon</div>
+          <div class="legend-item"><span class="lg-dot unlit"></span> Unlit Beacon</div>
+          <div class="legend-item"><span class="lg-arrow"></span> Your Position</div>
+          <div class="legend-item"><span class="lg-vehicle"></span> Sunskiff Craft</div>
+          <div class="legend-item"><span class="lg-shard"></span> Sunshard Relic</div>
+          <div class="legend-item"><span class="lg-route"></span> Guided Route</div>
+          <div class="legend-divider"></div>
+          <h3>LANDMARKS</h3>
+          <div class="legend-note">Millhaven Terrace · Windmills</div>
+          <div class="legend-note">Tidewatch Cove · Lighthouse</div>
+          <div class="legend-note">Skyarch Strait · Viaduct</div>
+          <div class="legend-note">Sunstone Canyon · Stone Ring</div>
+          <div class="legend-note">Astral Peak · Observatory</div>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <script src="./vendor/three.min.js"></script>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
