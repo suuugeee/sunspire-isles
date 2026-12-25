@@ -1,6 +1,7 @@
 // 群岛地形高度场、生态区划分、法线采样与顶点着色网格生成（地图与 3D 唯一数据源）
 import { WORLD, LANDMARKS, BRIDGE_DEF, ROAD_PATHS } from './config.js';
 import { fbm2, ridge2, smoothstep, lerp, clamp, createSeededRandom } from './noise.js';
+import { getTerrainDetailTex } from './textures.js';
 
 function gaussian(x, z, cx, cz, rx, rz, height) {
   const dx = (x - cx) / rx;
@@ -186,51 +187,55 @@ export function sampleBiomeColor(x, z, h, slope, roadDist) {
   let r = 0.25, g = 0.53, b = 0.19;
   const n = fbm2(x * 0.055, z * 0.055, 2, 55) * 0.045;
 
+  // 温暖柔和的泥土路基融合（减少发白）
   if (h < -1.8) {
-    r = 0.08; g = 0.32; b = 0.40;
+    r = 0.06; g = 0.28; b = 0.36;
   } else if (h < 0.25) {
     const t = smoothstep(-1.8, 0.25, h);
-    r = lerp(0.18, 0.84, t); g = lerp(0.58, 0.72, t); b = lerp(0.56, 0.44, t);
+    r = lerp(0.15, 0.78, t); g = lerp(0.54, 0.66, t); b = lerp(0.52, 0.40, t);
   } else if (h < 2.2) {
-    r = 0.88 + n; g = 0.74 + n * 0.6; b = 0.45;
+    r = 0.85 + n; g = 0.70 + n * 0.6; b = 0.41;
   } else {
     const biome = sampleBiome(x, z, h);
     if (biome === 'snow') {
       r = 0.90; g = 0.94; b = 0.98;
     } else if (biome === 'alpine') {
       const rockT = smoothstep(30, 42, h);
-      r = lerp(0.36, 0.64, rockT) + n * 0.4;
-      g = lerp(0.41, 0.68, rockT) + n * 0.4;
-      b = lerp(0.47, 0.74, rockT) + n * 0.3;
+      r = lerp(0.30, 0.58, rockT) + n * 0.4;
+      g = lerp(0.35, 0.62, rockT) + n * 0.4;
+      b = lerp(0.41, 0.68, rockT) + n * 0.3;
     } else if (biome === 'canyon') {
-      const strata = Math.sin(h * 0.85) * 0.045;
-      r = 0.74 + strata + n;
-      g = 0.37 + strata * 0.6 + n * 0.5;
-      b = 0.21 + strata * 0.3;
+      const strata = Math.sin(h * 0.85) * 0.055;
+      r = 0.70 + strata + n;
+      g = 0.32 + strata * 0.6 + n * 0.5;
+      b = 0.17 + strata * 0.3;
     } else if (biome === 'wheat') {
-      r = 0.84 + n; g = 0.63 + n * 0.6; b = 0.18;
+      r = 0.82 + n; g = 0.59 + n * 0.6; b = 0.14;
     } else if (biome === 'pine') {
-      r = 0.19 + n * 0.4; g = 0.40 + n * 0.6; b = 0.20 + n * 0.25;
+      r = 0.16 + n * 0.4; g = 0.35 + n * 0.5; b = 0.17 + n * 0.25;
     } else {
-      r = 0.27 + n * 0.5; g = 0.57 + n * 0.7; b = 0.20 + n * 0.25;
+      const meadowMix = fbm2(x * 0.032, z * 0.032, 2, 91) * 0.5 + 0.5;
+      r = lerp(0.20, 0.32, meadowMix) + n * 0.5;
+      g = lerp(0.47, 0.59, meadowMix) + n * 0.6;
+      b = lerp(0.15, 0.20, meadowMix) + n * 0.2;
     }
 
     // 陡坡露出温暖灰岩或赤岩，提升地形立体感
-    const cliffT = smoothstep(0.15, 0.34, slope);
+    const cliffT = smoothstep(0.14, 0.33, slope);
     const isWest = x < -48 && z < 8;
-    const rockR = isWest ? 0.62 : 0.46;
-    const rockG = isWest ? 0.33 : 0.45;
-    const rockB = isWest ? 0.21 : 0.42;
-    r = lerp(r, rockR, cliffT * 0.88);
-    g = lerp(g, rockG, cliffT * 0.88);
-    b = lerp(b, rockB, cliffT * 0.88);
+    const rockR = isWest ? 0.56 : 0.38;
+    const rockG = isWest ? 0.28 : 0.37;
+    const rockB = isWest ? 0.17 : 0.35;
+    r = lerp(r, rockR, cliffT * 0.9);
+    g = lerp(g, rockG, cliffT * 0.9);
+    b = lerp(b, rockB, cliffT * 0.9);
 
     // 道路两侧柔化为温暖土路基色
-    if (roadDist < 6.8) {
-      const rT = 1 - smoothstep(2.6, 6.8, roadDist);
-      r = lerp(r, 0.70, rT * 0.68);
-      g = lerp(g, 0.58, rT * 0.68);
-      b = lerp(b, 0.40, rT * 0.68);
+    if (roadDist < 7.2) {
+      const rT = 1 - smoothstep(2.4, 7.2, roadDist);
+      r = lerp(r, 0.61, rT * 0.72);
+      g = lerp(g, 0.49, rT * 0.72);
+      b = lerp(b, 0.32, rT * 0.72);
     }
   }
   return [clamp(r, 0, 1), clamp(g, 0, 1), clamp(b, 0, 1)];
@@ -299,8 +304,8 @@ export function createTerrainMesh(scene) {
 
   const mat = new THREE.MeshStandardMaterial({
     vertexColors: true,
-    map: createTerrainDetailTexture(),
-    roughness: 0.9,
+    map: getTerrainDetailTex(),
+    roughness: 0.92,
     metalness: 0.02,
   });
 

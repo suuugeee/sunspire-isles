@@ -24,25 +24,25 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.96;
+renderer.toneMappingExposure = 0.94;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(PALETTE.skyMid);
-scene.fog = new THREE.FogExp2(PALETTE.fogColor, 0.00095);
+scene.fog = new THREE.FogExp2(PALETTE.fogColor, 0.00078);
 
 const camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.5, 900);
 
-// 黄金时刻三点式阳光布光（平衡饱和度与明暗层次，消除阴影条纹）
-const sunDir = new THREE.Vector3(145, 118, 95);
-const sunLight = new THREE.DirectionalLight(PALETTE.sunColor, 1.38);
+// 黄金时刻三点式阳光布光（明亮通透且层次饱满，告别发灰粉白）
+const sunDir = new THREE.Vector3(145, 112, 95);
+const sunLight = new THREE.DirectionalLight(PALETTE.sunColor, 1.56);
 sunLight.position.copy(sunDir);
 sunLight.castShadow = true;
 sunLight.shadow.mapSize.set(2048, 2048);
 sunLight.shadow.camera.near = 20;
 sunLight.shadow.camera.far = 420;
-const shadowBound = 122;
+const shadowBound = 128;
 sunLight.shadow.camera.left = -shadowBound;
 sunLight.shadow.camera.right = shadowBound;
 sunLight.shadow.camera.top = shadowBound;
@@ -52,10 +52,10 @@ sunLight.shadow.normalBias = 0.09;
 scene.add(sunLight);
 scene.add(sunLight.target);
 
-const hemiLight = new THREE.HemisphereLight(PALETTE.hemiSky, PALETTE.hemiGround, 0.56);
+const hemiLight = new THREE.HemisphereLight(PALETTE.hemiSky, PALETTE.hemiGround, 0.54);
 scene.add(hemiLight);
 
-const rimLight = new THREE.DirectionalLight(PALETTE.rimColor, 0.24);
+const rimLight = new THREE.DirectionalLight(PALETTE.rimColor, 0.3);
 rimLight.position.set(-140, 60, -120);
 scene.add(rimLight);
 
@@ -80,6 +80,7 @@ const mapRenderer = createWorldMapRenderer(roadsCtrl.sampledPaths, miniMapCanvas
 let mapOpen = false;
 let gameStarted = false;
 let simTime = 0;
+let smokeTimer = 0;
 
 function dismissTitle() {
   if (gameStarted) return;
@@ -132,18 +133,22 @@ function applyShotPreset(mode) {
   if (!mode) return;
   dismissTitle();
   if (mode === 'cover') {
-    // 英雄远眺封面：主角与 Sunskiff 并立鹅卵石道路，眼前风车村、跨海大拱桥、灯塔与雪山天文台同框
+    // 英雄远眺封面：主角与太阳帆艇 Sunskiff 并立鹅卵石路上，风车村、跨海大拱桥、红白灯塔与黄铜天文台同框
     character.state.mounted = false;
     vehicle.state.occupied = false;
-    character.setPose(SPAWN.playerX + 1.2, SPAWN.playerZ - 1.2, 2.38);
-    vehicle.setPose(SPAWN.vehicleX + 2.0, SPAWN.vehicleZ + 1.5, 2.24, 0, false);
+    character.setPose(SPAWN.playerX + 1.4, SPAWN.playerZ - 1.6, 2.38);
+    vehicle.setPose(SPAWN.vehicleX + 2.4, SPAWN.vehicleZ + 1.2, 2.18, 0, false);
     const py = character.state.y;
     cameraCtrl.setYaw(2.38);
-    cameraCtrl.setFixedShot([-101.5, py + 5.6, 96.5], [-16, 20, 4], 54);
+    cameraCtrl.setFixedShot([-101.2, py + 6.0, 96.8], [-14, 19.5, 4], 54);
     tasks.setShardsCollected(2);
     tasks.setBanner('Sunspire Isles', 'Relight the Five Sky Beacons', 0);
+    // 预播几缕炊烟让静态首帧也自带人间烟火
+    for (const src of landmarksCtrl.smokeSources) {
+      for (let k = 0; k < 4; k++) vfx.spawnSmoke(src.x + k * 0.5, src.y + k * 1.4, src.z - k * 0.2, false);
+    }
   } else if (mode === 'vehicle') {
-    // 高速驾驶 Sunskiff 飞驰跨海大拱桥：无遮挡侧后方宽角呈现双帆载具、桥孔碧海与雪峰天文台
+    // 高速驾驶 Sunskiff 飞驰跨海大拱桥：双光带尾迹 + 拱桥灯柱彩旗 + 碧海白浪与雪山天文台
     character.state.mounted = true;
     vehicle.state.occupied = true;
     const vx = 0.0;
@@ -156,25 +161,29 @@ function applyShotPreset(mode) {
     vehicle.state.boostEnergy = 74;
     const by = BRIDGE_DEF.deckY;
     cameraCtrl.setYaw(2.57);
-    cameraCtrl.setFixedShot([-13.8, by + 6.4, 8.2], [18, by + 2.5, -34], 58);
-    for (let i = 0; i < 18; i++) {
-      vfx.spawnBoostSpark(vx - i * 0.42, by + 1.45, vz + i * 0.66);
-      vfx.spawnDust(vx - i * 0.5, by + 0.35, vz + i * 0.78);
+    cameraCtrl.setFixedShot([-15.8, by + 5.2, 10.6], [16, by + 2.4, -34], 58);
+    vfx.spawnSpeedRibbons(vx, by + 1.0, vz, 2.57, 24);
+    for (let i = 0; i < 12; i++) {
+      vfx.spawnBoostSpark(vx - i * 0.48, by + 1.4, vz + i * 0.72);
     }
     tasks.setShardsCollected(3);
   } else if (mode === 'village') {
-    // 步行探索风车村广场：侧景同时呈现主角、长老篝火、风车木屋、拱桥与停靠的 Sunskiff
+    // 步行探索风车村广场：主角清晰面向篝火与 Elder Corin（不再被信标遮挡！）
     tasks.relightBeacon('skyarch', false);
     tasks.setShardsCollected(4);
     character.state.mounted = false;
     vehicle.state.occupied = false;
-    character.setPose(-50.2, 37.8, 1.15);
-    vehicle.setPose(-37.8, 39.2, 2.25, 0, false);
-    const vy = sampleHeight(-50.2, 37.8);
-    cameraCtrl.setYaw(0.85);
-    cameraCtrl.setFixedShot([-62.5, vy + 5.8, 51.5], [-43.5, vy + 4.8, 30.0], 54);
-    tasks.setNpcDialog('Elder Corin', 'Three beacons shine bright! Two more await at Sunstone Circle and the Astral Observatory.', 99);
+    character.setPose(-56.8, 41.8, 2.15);
+    vehicle.setPose(-42.5, 42.5, 2.35, 0, false);
+    const vy = sampleHeight(-56.8, 41.8);
+    cameraCtrl.setYaw(1.1);
+    cameraCtrl.setFixedShot([-63.8, vy + 4.8, 50.4], [-49.2, vy + 3.0, 35.8], 54);
+    tasks.setNpcDialog('Elder Corin', 'Three beacons shine bright! Sail your Sunskiff across Skyarch Strait to Sunstone Circle and the Astral Observatory.', 99);
     vfx.spawnBeaconBurst(-44, sampleHeight(-44, 32), 32, 18);
+    for (const src of landmarksCtrl.smokeSources) {
+      for (let k = 0; k < 4; k++) vfx.spawnSmoke(src.x + k * 0.45, src.y + k * 1.45, src.z, false);
+    }
+    for (let k = 0; k < 5; k++) vfx.spawnSmoke(propsCtrl.campfirePos.x, propsCtrl.campfirePos.y + k * 1.0, propsCtrl.campfirePos.z, true);
   } else if (mode === 'map') {
     // 展示与 3D 地形严格对应的全屏风格化海图
     tasks.relightBeacon('skyarch', false);
@@ -235,6 +244,13 @@ function tick(now) {
   skyWater.update(simTime, dt);
   landmarksCtrl.update(simTime, dt);
   propsCtrl.update(simTime, dt);
+  smokeTimer += dt;
+  if (smokeTimer > 0.42 && shotMode !== 'vehicle') {
+    smokeTimer = 0;
+    const src = landmarksCtrl.smokeSources[Math.floor(Math.random() * landmarksCtrl.smokeSources.length)];
+    if (src) vfx.spawnSmoke(src.x, src.y, src.z, false);
+    vfx.spawnSmoke(propsCtrl.campfirePos.x, propsCtrl.campfirePos.y, propsCtrl.campfirePos.z, true);
+  }
   if (shotMode !== 'vehicle') vfx.update(dt);
 
   // 让太阳阴影相机跟随玩家，保证远处与脚下都锐利

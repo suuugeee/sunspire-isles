@@ -328,26 +328,26 @@ kbd {
 /* 区域发现横幅 */
 #region-banner {
   position: fixed;
-  top: 76px;
+  top: 66px;
   left: 50%;
   transform: translateX(-50%);
   text-align: center;
-  padding: 8px 24px;
+  padding: 6px 20px;
   border-radius: 999px;
-  background: rgba(14, 38, 52, 0.72);
-  border: 1px solid rgba(255, 224, 140, 0.45);
+  background: rgba(11, 32, 46, 0.72);
+  border: 1px solid rgba(255, 224, 140, 0.48);
   backdrop-filter: blur(6px);
 }
 
 #banner-title {
-  font-size: 15px;
+  font-size: 13.5px;
   font-weight: 800;
   letter-spacing: 0.08em;
   color: #ffe49c;
 }
 
 #banner-sub {
-  font-size: 11px;
+  font-size: 10.5px;
   color: #dcebf2;
 }
 
@@ -370,13 +370,36 @@ kbd {
 
 #npc-dialog {
   position: fixed;
-  bottom: 24px;
+  bottom: 22px;
   left: 50%;
   transform: translateX(-50%);
-  width: 460px;
-  max-width: calc(100vw - 560px);
-  min-width: 320px;
-  padding: 12px 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 500px;
+  max-width: calc(100vw - 540px);
+  min-width: 340px;
+  padding: 11px 16px;
+}
+
+.dialog-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #f2b63d, #1f7e8a);
+  border: 2px solid #ffe49c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 900;
+  color: #fffaf0;
+  flex-shrink: 0;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
+}
+
+.dialog-body {
+  flex: 1;
 }
 
 #dialog-name {

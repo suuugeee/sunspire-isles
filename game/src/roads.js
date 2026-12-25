@@ -1,61 +1,29 @@
-// Catmull-Rom 路网样条、鹅卵石路面带、路灯木桩与动态导航箭头
+// Catmull-Rom 路网样条、贴地鹅卵石路面带（含防穿模边裙）、暖光木灯柱与路标
 import { ROAD_PATHS, BRIDGE_DEF, PALETTE } from './config.js';
 import { sampleBaseHeight } from './terrain.js';
-
-function createCobbleTexture() {
-  const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 256;
-  const ctx = canvas.getContext('2d');
-  // 温暖深褐灰石缝底色，使鹅卵石路在阳光草甸上一眼清晰
-  ctx.fillStyle = '#7e6649';
-  ctx.fillRect(0, 0, 256, 256);
-
-  const rows = 8;
-  const cols = 6;
-  const rh = 256 / rows;
-  const cw = 256 / cols;
-  for (let r = 0; r < rows; r++) {
-    const offset = r % 2 === 0 ? 0 : cw * 0.5;
-    for (let c = -1; c <= cols; c++) {
-      const shade = 178 + ((r * 13 + c * 29) & 31);
-      ctx.fillStyle = `rgb(${shade}, ${shade - 26}, ${shade - 62})`;
-      ctx.beginPath();
-      ctx.roundRect(c * cw + offset + 3.5, r * rh + 3.5, cw - 7, rh - 7, 5);
-      ctx.fill();
-    }
-  }
-  // 道路两侧深色镶边石线
-  ctx.fillStyle = '#634d34';
-  ctx.fillRect(0, 0, 14, 256);
-  ctx.fillRect(242, 0, 14, 256);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.wrapS = THREE.ClampToEdgeWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.encoding = THREE.sRGBEncoding;
-  return tex;
-}
+import { getCobbleTex, getTimberTex } from './textures.js';
 
 export function buildRoadNetwork(scene) {
   const group = new THREE.Group();
   group.name = 'CobblestoneRoads';
-  const cobbleTex = createCobbleTexture();
+  const cobbleTex = getCobbleTex();
   const sampledPaths = [];
 
   const roadMat = new THREE.MeshStandardMaterial({
     map: cobbleTex,
-    roughness: 0.88,
+    roughness: 0.86,
     metalness: 0.02,
     polygonOffset: true,
-    polygonOffsetFactor: -1,
-    polygonOffsetUnits: -2,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -4,
   });
-
-  const postMat = new THREE.MeshStandardMaterial({ color: PALETTE.timber, roughness: 0.85 });
+  const postMat = new THREE.MeshStandardMaterial({ map: getTimberTex('#6b4024'), roughness: 0.86 });
+  const stoneBaseMat = new THREE.MeshStandardMaterial({ color: PALETTE.stoneDark, roughness: 0.92 });
+  const ironMat = new THREE.MeshStandardMaterial({ color: 0x323b42, metalness: 0.65, roughness: 0.4 });
   const lampMat = new THREE.MeshStandardMaterial({
     color: 0xffe8a3,
-    emissive: 0xffb845,
-    emissiveIntensity: 1.4,
+    emissive: 0xffaa33,
+    emissiveIntensity: 1.65,
     roughness: 0.25,
   });
 
@@ -66,23 +34,24 @@ export function buildRoadNetwork(scene) {
     });
     const curve = new THREE.CatmullRomCurve3(vecPts, false, 'centripetal', 0.45);
     const totalLen = curve.getLength();
-    const steps = Math.max(40, Math.floor(totalLen / 1.4));
+    const steps = Math.max(48, Math.floor(totalLen / 1.1));
     const sampled = [];
 
     for (let i = 0; i <= steps; i++) {
       const t = i / steps;
       const p = curve.getPointAt(t);
-      const y = path.isBridge ? BRIDGE_DEF.deckY + 0.08 : sampleBaseHeight(p.x, p.z) + 0.16;
+      const y = path.isBridge ? BRIDGE_DEF.deckY + 0.08 : sampleBaseHeight(p.x, p.z) + 0.14;
       sampled.push({ x: p.x, y, z: p.z, dist: t * totalLen });
     }
     sampledPaths.push({ id: path.id, isBridge: !!path.isBridge, width: path.width, points: sampled });
 
-    // 非桥梁路段生成贴合地形的鹅卵石丝带网格
+    // 非桥梁路段：五点横截面紧贴地形 + 两侧下沉边裙，杜绝浮空断带
     if (!path.isBridge) {
       const verts = [];
       const uvs = [];
       const indices = [];
       const halfW = path.width * 0.5;
+      const skirtW = halfW + 0.65;
       for (let i = 0; i < sampled.length; i++) {
         const cur = sampled[i];
         const prev = sampled[Math.max(0, i - 1)];
@@ -93,44 +62,56 @@ export function buildRoadNetwork(scene) {
         const nx = -tz / len;
         const nz = tx / len;
 
-        const lx = cur.x + nx * halfW;
-        const lz = cur.z + nz * halfW;
-        const rx = cur.x - nx * halfW;
-        const rz = cur.z - nz * halfW;
-        const ly = sampleBaseHeight(lx, lz) + 0.42;
-        const ry = sampleBaseHeight(rx, rz) + 0.42;
-        const cy = Math.max(cur.y + 0.56, (ly + ry) * 0.5 + 0.24);
+        const slx = cur.x + nx * skirtW, slz = cur.z + nz * skirtW;
+        const lx = cur.x + nx * halfW, lz = cur.z + nz * halfW;
+        const rx = cur.x - nx * halfW, rz = cur.z - nz * halfW;
+        const srx = cur.x - nx * skirtW, srz = cur.z - nz * skirtW;
 
-        verts.push(lx, ly, lz, cur.x, cy, cur.z, rx, ry, rz);
+        const sly = sampleBaseHeight(slx, slz) - 0.12;
+        const ly = sampleBaseHeight(lx, lz) + 0.16;
+        const cy = sampleBaseHeight(cur.x, cur.z) + 0.24;
+        const ry = sampleBaseHeight(rx, rz) + 0.16;
+        const sry = sampleBaseHeight(srx, srz) - 0.12;
+
+        verts.push(slx, sly, slz, lx, ly, lz, cur.x, cy, cur.z, rx, ry, rz, srx, sry, srz);
         const vCoord = cur.dist * 0.28;
-        uvs.push(0, vCoord, 0.5, vCoord, 1, vCoord);
+        uvs.push(0, vCoord, 0.08, vCoord, 0.5, vCoord, 0.92, vCoord, 1, vCoord);
 
         if (i < sampled.length - 1) {
-          const base = i * 3;
-          indices.push(base, base + 1, base + 3, base + 1, base + 4, base + 3);
-          indices.push(base + 1, base + 2, base + 4, base + 2, base + 5, base + 4);
+          const b = i * 5;
+          for (let q = 0; q < 4; q++) {
+            // 保证三角形绕序法线朝上（+Y），彻底修复整条石路被背面剔除的问题
+            indices.push(b + q, b + 5 + q, b + q + 1, b + q + 1, b + 5 + q, b + 6 + q);
+          }
         }
 
-        // 每隔一定距离放置暖光木灯柱强化路线导视
-        if (i > 2 && i < sampled.length - 2 && i % 10 === 0) {
-          const side = (i / 10) % 2 === 0 ? 1 : -1;
-          const px = cur.x + nx * (halfW + 1.0) * side;
-          const pz = cur.z + nz * (halfW + 1.0) * side;
+        // 每隔一定距离放置石基暖光木灯笼柱
+        if (i > 3 && i < sampled.length - 3 && i % 13 === 0) {
+          const side = Math.floor(i / 13) % 2 === 0 ? 1 : -1;
+          const px = cur.x + nx * (halfW + 1.15) * side;
+          const pz = cur.z + nz * (halfW + 1.15) * side;
           const py = sampleBaseHeight(px, pz);
           if (py > 2.2) {
-            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.16, 2.7, 6), postMat);
-            post.position.set(px, py + 1.35, pz);
+            const lampG = new THREE.Group();
+            const base = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.36, 0.55, 6), stoneBaseMat);
+            base.position.y = 0.2;
+            lampG.add(base);
+            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 3.0, 6), postMat);
+            post.position.y = 1.65;
             post.castShadow = true;
-            group.add(post);
-
-            const arm = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.12, 0.12), postMat);
-            arm.position.set(px - nx * 0.35 * side, py + 2.55, pz - nz * 0.35 * side);
-            arm.rotation.y = Math.atan2(nx, nz);
-            group.add(arm);
-
-            const lantern = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), lampMat);
-            lantern.position.set(px - nx * 0.65 * side, py + 2.28, pz - nz * 0.65 * side);
-            group.add(lantern);
+            lampG.add(post);
+            const arm = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.11, 0.11), postMat);
+            arm.position.set(0.38, 2.95, 0);
+            lampG.add(arm);
+            const cap = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.18, 6), ironMat);
+            cap.position.set(0.76, 2.74, 0);
+            lampG.add(cap);
+            const lantern = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.13, 0.34, 6), lampMat);
+            lantern.position.set(0.76, 2.5, 0);
+            lampG.add(lantern);
+            lampG.position.set(px, py - 0.1, pz);
+            lampG.rotation.y = Math.atan2(-nz * side, -nx * side);
+            group.add(lampG);
           }
         }
       }
